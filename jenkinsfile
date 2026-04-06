@@ -1,0 +1,42 @@
+pipeline {
+    agent any 
+
+    environment {
+        DOCKERHUB_USERNAME = 'user-name'
+        IMAGE_NAME = 'cart-microservice-prod' 
+        IMAGE_TAG = "${BUILD_NUMBER}"
+        DOCKERHUB_REPO = "${DOCKERHUB_USERNAME}/${IMAGE_NAME}"
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                git 'https://github.com/Abhimanyu89403/Docker.git'
+            }
+        }
+        stage ('Build image') {
+            steps {
+                sh "docker build -t ${DOCKERHUB_REPO}:${IMAGE_TAG} ."
+            }
+        }
+        stage ('login to dockerhub'){
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh """
+                        echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+                    """
+                }
+            }
+        }
+        stage ('push the image to dockerhub') {
+            steps {
+                sh "docker push ${DOCKERHUB_REPO}:${IMAGE_TAG}"
+            }
+        }
+
+
+    }
+}
